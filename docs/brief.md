@@ -194,3 +194,6 @@ If it misses a line, the README says which one.
   round three. A fourth round with Haiku checks those sentences. The test half
   follows only if both of its runs name at least 29 of 31 causes and blame a
   fault on at most one of the six no-fault cases.
+- **28 December, after round four.** Both runs named 29 of 31 causes and blamed no
+  fault, so the test half was run, once, at commit `8410591`. The runbook, the
+  prompts and the tools stay as they were in that commit.

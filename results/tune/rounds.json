@@ -1,0 +1,216 @@
+{
+ "runs": [
+  {
+   "run": "first",
+   "commit": "a74c6d2f8a8f883d155180f89c4883b44232d6fe",
+   "cases": 31,
+   "right": 28,
+   "false_blame": 0,
+   "no_fault_cases": 6,
+   "numbers_confirmed": 29
+  },
+  {
+   "run": "first_again",
+   "commit": "a74c6d2f8a8f883d155180f89c4883b44232d6fe",
+   "cases": 31,
+   "right": 27,
+   "false_blame": 1,
+   "no_fault_cases": 6,
+   "numbers_confirmed": 27
+  },
+  {
+   "run": "rewritten",
+   "commit": "7d776b08d3501119ab1401786f8c828b3f9b551a",
+   "cases": 31,
+   "right": 30,
+   "false_blame": 0,
+   "no_fault_cases": 6,
+   "numbers_confirmed": 30
+  },
+  {
+   "run": "rewritten_again",
+   "commit": "7d776b08d3501119ab1401786f8c828b3f9b551a",
+   "cases": 31,
+   "right": 30,
+   "false_blame": 0,
+   "no_fault_cases": 6,
+   "numbers_confirmed": 28
+  },
+  {
+   "run": "final",
+   "commit": "8410591b594339811056db18d3db2a6b6e6fb2e1",
+   "cases": 31,
+   "right": 29,
+   "false_blame": 0,
+   "no_fault_cases": 6,
+   "numbers_confirmed": 29
+  },
+  {
+   "run": "final_again",
+   "commit": "8410591b594339811056db18d3db2a6b6e6fb2e1",
+   "cases": 31,
+   "right": 29,
+   "false_blame": 0,
+   "no_fault_cases": 6,
+   "numbers_confirmed": 31
+  }
+ ],
+ "ever_wrong": [
+  {
+   "case": "c015",
+   "cause": "tracking_outage",
+   "said": {
+    "first": "right",
+    "first_again": "baseline_artifact",
+    "rewritten": "right",
+    "rewritten_again": "right",
+    "final": "right",
+    "final_again": "right"
+   }
+  },
+  {
+   "case": "c035",
+   "cause": "catalog_outage",
+   "said": {
+    "first": "right",
+    "first_again": "right",
+    "rewritten": "right",
+    "rewritten_again": "right",
+    "final": "right",
+    "final_again": "broad_change"
+   }
+  },
+  {
+   "case": "c037",
+   "cause": "catalog_outage",
+   "said": {
+    "first": "right",
+    "first_again": "right",
+    "rewritten": "right",
+    "rewritten_again": "broad_change",
+    "final": "broad_change",
+    "final_again": "right"
+   }
+  },
+  {
+   "case": "c041",
+   "cause": "promotion",
+   "said": {
+    "first": "new_visitor_surge",
+    "first_again": "right",
+    "rewritten": "right",
+    "rewritten_again": "right",
+    "final": "broad_change",
+    "final_again": "broad_change"
+   }
+  },
+  {
+   "case": "c043",
+   "cause": "promotion",
+   "said": {
+    "first": "new_visitor_surge",
+    "first_again": "new_visitor_surge",
+    "rewritten": "broad_change",
+    "rewritten_again": "right",
+    "final": "right",
+    "final_again": "right"
+   }
+  },
+  {
+   "case": "c051",
+   "cause": "duplicate_orders",
+   "said": {
+    "first": "right",
+    "first_again": "bot_traffic",
+    "rewritten": "right",
+    "rewritten_again": "right",
+    "final": "right",
+    "final_again": "right"
+   }
+  },
+  {
+   "case": "c055",
+   "cause": "baseline_artifact",
+   "said": {
+    "first": "broad_change",
+    "first_again": "right",
+    "rewritten": "right",
+    "rewritten_again": "right",
+    "final": "right",
+    "final_again": "right"
+   }
+  },
+  {
+   "case": "c061",
+   "cause": "broad_change",
+   "said": {
+    "first": "right",
+    "first_again": "new_visitor_surge",
+    "rewritten": "right",
+    "rewritten_again": "right",
+    "final": "right",
+    "final_again": "right"
+   }
+  }
+ ],
+ "changed": [
+  {
+   "runs": [
+    "first",
+    "first_again"
+   ],
+   "same_commit": true,
+   "cases": [
+    "c015",
+    "c041",
+    "c051",
+    "c055",
+    "c061"
+   ]
+  },
+  {
+   "runs": [
+    "first_again",
+    "rewritten"
+   ],
+   "same_commit": false,
+   "cases": [
+    "c015",
+    "c051",
+    "c061"
+   ]
+  },
+  {
+   "runs": [
+    "rewritten",
+    "rewritten_again"
+   ],
+   "same_commit": true,
+   "cases": [
+    "c037",
+    "c043"
+   ]
+  },
+  {
+   "runs": [
+    "rewritten_again",
+    "final"
+   ],
+   "same_commit": false,
+   "cases": [
+    "c041"
+   ]
+  },
+  {
+   "runs": [
+    "final",
+    "final_again"
+   ],
+   "same_commit": true,
+   "cases": [
+    "c035",
+    "c037"
+   ]
+  }
+ ]
+}

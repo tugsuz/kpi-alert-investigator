@@ -1,0 +1,99 @@
+c036 tools_runbook haiku  right is catalog_outage     said catalog_outage     queries 11  numbers ok
+
+TICKET
+Alert: active_visitors for the week starting 2015-06-08 is 55590, 31.1% below the average of the four weeks before (80688.8). The alert threshold for this metric is 15%.
+The data go up to the end of that week.
+
+LIST_TABLES: {}
+{"tables":[{"table":"alerts","rows":36,"columns":["week","metric","value","baseline","change","threshold","fired"],"note":"One row per complete week and metric: value, baseline (average of the four complete weeks before), change (value / baseline - 1), threshold, and fired (true when the change is larger than the threshold in either direction)."},{"table":"events","rows":832415,"columns":["ts","visitor_id","session_no","event","item_id","transaction_id"],"note":"One row per logged event. event is view, addtocart or transaction. ts is UTC. session_no counts a visitor's sessions (a new session starts after 30 minutes without an event). transaction_id is set on transaction rows; one order can have several rows, one per item. The log starts on 2015-05-03. Nothing is known about visitors before that day, so in the first weeks of the log almost every visitor looks new and the number of returning visitors grows for that reason alone."},{"table":"sessions","rows":522257,"columns":["visitor_id","session_no","started_at","ended_at","views","carts","orders","items_bought"],"note":"One row per visitor and session: start and end time, views, carts, orders (distinct transaction ids) and items_bo
+
+RUN_QUERY: SELECT * FROM weekly_metrics ORDER BY 1 LIMIT 60
+{"columns":["week","complete","active_visitors","sessions","views","views_per_session","cart_rate","session_conversion","orders","items_per_order"],"rows":[["2015-04-27",false,7865,8325,13443,1.61477,0.0269069,0.00732733,75,1.18667],["2015-05-04",true,72130,82691,129100,1.56123,0.0262423,0.009082,900,1.22111],["2015-05-11",true,80398,92079,144054,1.56446,0.0261515,0.00884024,939,1.29499],["2015-05-18",true,83916,95858,147947,1.5434,0.0225542,0.00747981,869,1.22209],["2015-05-25",true,79182,90200,137216,1.52124,0.0247672,0.00827051,911,1.26235],["2015-06-01",true,79259,90424,141796,1.56812,0.0249381,0.00817261,926,1.26242],["2015-06-08",true,55590,62680,92450,1.47495,0.0243299,0.0078813,595,1.18151]],"row_count":7,"more_rows_exist":false}
+(queries used: 1 of 25)
+
+RUN_QUERY: SELECT ts::DATE d, count(*) events, count(DISTINCT visitor_id) visitors, count(DISTINCT (visitor_id, session_no)) sessions, count(*) FILTER (WHERE event='transaction') tx, count(DISTINCT transaction_id) orders FROM events WHERE ts >= '2015-05-25' AND ts < '2015-06-15' GROUP BY 1 ORDER BY 1
+{"columns":["d","events","visitors","sessions","tx","orders"],"rows":[["2015-05-25",23860,14161,15207,178,147],["2015-05-26",21996,12781,13715,194,161],["2015-05-27",21931,12828,13763,197,155],["2015-05-28",22020,12956,13923,225,177],["2015-05-29",19570,11957,12766,137,93],["2015-05-30",16028,9684,10322,116,90],["2015-05-31",16397,9936,10648,99,84],["2015-06-01",22792,13257,14189,200,154],["2015-06-02",23332,13534,14555,206,162],["2015-06-03",23559,13414,14411,204,156],["2015-06-04",23629,13088,14071,205,167],["2015-06-05",20811,12137,12991,149,122],["2015-06-06",16155,9698,10301,104,83],["2015-06-07",16148,9423,10041,106,87],["2015-06-08",15225,9504,10129,141,117],["2015-06-09",17095,10283,11014,98,94],["2015-06-10",17269,10507,11203,158,132],["2015-06-11",15129,9423,10060,113,87],["2015-06-12",11440,7074,7508,75,65],["2015-06-13",8914,5676,6039,44,43],["2015-06-14",10333,6429,6836,74,57]],"row_count":21,"more_rows_exist":false}
+(queries used: 2 of 25)
+
+RUN_QUERY: SELECT ts::DATE d, count(*) FILTER (WHERE event='view') views, count(*) FILTER (WHERE event='addtocart') carts, count(*) FILTER (WHERE event='transaction') tx FROM events WHERE ts >= '2015-05-25' AND ts < '2015-06-15' GROUP BY 1 ORDER BY 1
+{"columns":["d","views","carts","tx"],"rows":[["2015-05-25",23106,576,178],["2015-05-26",21222,580,194],["2015-05-27",21210,524,197],["2015-05-28",21214,581,225],["2015-05-29",18986,447,137],["2015-05-30",15463,449,116],["2015-05-31",15948,350,99],["2015-06-01",22073,519,200],["2015-06-02",22604,522,206],["2015-06-03",22776,579,204],["2015-06-04",22820,604,205],["2015-06-05",20213,449,149],["2015-06-06",15679,372,104],["2015-06-07",15697,345,106],["2015-06-08",14698,386,141],["2015-06-09",16657,340,98],["2015-06-10",16655,456,158],["2015-06-11",14675,341,113],["2015-06-12",11120,245,75],["2015-06-13",8676,194,44],["2015-06-14",10008,251,74]],"row_count":21,"more_rows_exist":false}
+(queries used: 3 of 25)
+
+RUN_QUERY: WITH f AS (SELECT visitor_id, min(ts::DATE) first_day FROM events GROUP BY 1), s AS (SELECT s.visitor_id, s.session_no, s.started_at::DATE d, s.views, s.orders, (f.first_day >= DATE '2015-06-08') new_v, (s.started_at::DATE >= DATE '2015-06-08') alert_wk FROM sessions s JOIN f USING (visitor_id) WHERE s.started_at >= '2015-05-11' AND s.started_at < '2015-06-15') SELECT alert_wk, new_v, count(*) sessions, round(avg((views=1)::INT),3) one_view_share, round(avg((orders>0)::INT),4) conv, sum(orders) orders FROM s GROUP BY 1,2 ORDER BY 1,2
+{"columns":["alert_wk","new_v","sessions","one_view_share","conv","orders"],"rows":[[false,false,368561,0.779,0.0082,3645],[true,false,7808,0.73,0.017,170],[true,true,54872,0.802,0.0066,425]],"row_count":3,"more_rows_exist":false}
+(queries used: 4 of 25)
+
+RUN_QUERY: WITH w AS (SELECT item_id // 50000 blk, (ts >= '2015-06-08') alert_wk FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-15') SELECT count(DISTINCT blk) FILTER (WHERE NOT alert_wk) blocks_before, count(DISTINCT blk) FILTER (WHERE alert_wk) blocks_alert, round(sum((NOT alert_wk)::INT)*1.0/ NULLIF(sum((alert_wk)::INT),0),3) ratio_before_over_alert FROM w
+{"columns":["blocks_before","blocks_alert","ratio_before_over_alert"],"rows":[[10,8,1.535]],"row_count":1,"more_rows_exist":false}
+(queries used: 5 of 25)
+
+RUN_QUERY: WITH b AS (SELECT item_id // 50000 blk, (ts >= '2015-06-08')::INT alert_wk, count(*) n FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-15' GROUP BY 1,2) SELECT blk, sum(n) FILTER (WHERE alert_wk=0) before_2wk, sum(n) FILTER (WHERE alert_wk=1) alert_wk, round(sum(n) FILTER (WHERE alert_wk=1)*1.0/sum(n) FILTER (WHERE alert_wk=0),3) ratio FROM b GROUP BY 1 ORDER BY 1
+{"columns":["blk","before_2wk","alert_wk","ratio"],"rows":[[0,15483,null,null],[1,15339,null,null],[2,15041,5136,0.341],[3,15456,13493,0.873],[4,15959,14551,0.912],[5,16186,14732,0.91],[6,15958,14188,0.889],[7,16672,14913,0.894],[8,15261,13773,0.902],[9,5071,4619,0.911]],"row_count":10,"more_rows_exist":false}
+(queries used: 6 of 25)
+
+RUN_QUERY: SELECT ts::DATE d, count(*) FILTER (WHERE item_id // 50000 IN (0,1)) blk01, count(*) FILTER (WHERE item_id // 50000 = 2) blk2, count(*) FILTER (WHERE item_id // 50000 >= 3) others, count(DISTINCT item_id) FILTER (WHERE item_id // 50000 IN (0,1)) items01, max(item_id) FILTER (WHERE item_id < 100000) max_low FROM events WHERE ts >= '2015-05-25' AND ts < '2015-06-15' GROUP BY 1 ORDER BY 1
+{"columns":["d","blk01","blk2","others","items01","max_low"],"rows":[["2015-05-25",4920,2393,16547,2950,99938],["2015-05-26",4568,2304,15124,2725,99953],["2015-05-27",4687,2237,15007,2795,99911],["2015-05-28",4694,2228,15098,2824,99983],["2015-05-29",4176,1982,13412,2581,99946],["2015-05-30",3364,1705,10959,2115,99961],["2015-05-31",3453,1764,11180,2136,99956],["2015-06-01",4889,2310,15593,2891,99937],["2015-06-02",4878,2438,16016,2976,99984],["2015-06-03",4981,2360,16218,2968,99911],["2015-06-04",4773,2431,16425,2787,99946],["2015-06-05",4360,2158,14293,2663,99953],["2015-06-06",3644,1653,10858,2113,99968],["2015-06-07",3297,1691,11160,2165,99847],["2015-06-08",0,842,14383,0,null],["2015-06-09",0,978,16117,0,null],["2015-06-10",0,902,16367,0,null],["2015-06-11",0,807,14322,0,null],["2015-06-12",0,613,10827,0,null],["2015-06-13",0,474,8440,0,null],["2015-06-14",0,520,9813,0,null]],"row_count":21,"more_rows_exist":false}
+(queries used: 7 of 25)
+
+RUN_QUERY: SELECT count(*) AS events_items_0_99999_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id < 100000
+{"columns":["events_items_0_99999_alert_week"],"rows":[[0]],"row_count":1,"more_rows_exist":false}
+(queries used: 8 of 25)
+
+RUN_QUERY: SELECT count(*) AS events_items_0_99999_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id < 100000
+{"columns":["events_items_0_99999_prior_week"],"rows":[[30822]],"row_count":1,"more_rows_exist":false}
+(queries used: 9 of 25)
+
+RUN_QUERY: SELECT count(*) AS events_other_items_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id >= 100000
+{"columns":["events_other_items_alert_week"],"rows":[[95405]],"row_count":1,"more_rows_exist":false}
+(queries used: 10 of 25)
+
+RUN_QUERY: SELECT count(*) AS events_other_items_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id >= 100000
+{"columns":["events_other_items_prior_week"],"rows":[[115604]],"row_count":1,"more_rows_exist":false}
+(queries used: 11 of 25)
+
+MEMO (sent back: The memo was not accepted. next_step is missing. evidence must have 2 to 6 items.)
+{
+ "cause": "catalog_outage",
+ "confidence": "high",
+ "summary": "The alert week (2015-06-08 to 06-14) is down 31% in active visitors and about 36% in orders, while the four prior weeks are at a normal level. Items 0 to 99,999 (blocks 0 and 1) have zero events for the whole alert week, while they had about 31,000 events in the prior week. Block 2 (items 100,000 to 149,999) also fell by about 66% and the other blocks dropped by about 10 to 15%. Conversion per session and cart rate did not move, so visitors who did arrive behaved normally.",
+ "cannot_tell": "The log cannot show why the items stopped appearing (a catalog import failure, delisting, or a feed problem), and I did not pin down whether block 2 is partly affected by item range. Traffic source and error logs are not available.</next_step_placeholder>\n<parameter name=\"next_step\">Ask the catalog or merchandising team whether items 0 to 99,999 were removed, failed to sync, or lost their product pages in the week of 2015-06-08, and check whether items 100,000 to 149,999 are partly affected.</next_step>\n<parameter name=\"evidence\">[{\"claim\":\"Active visitors in the alert week were 55,590, against a four-week average of 80,688.8 (the 31.1% drop).\",\"sql\":\"SELECT active_visitors FROM weekly_metrics WHERE week = '2015-06-08'\",\"value\":55590},{\"claim\":\"Events for items 0 to 99,999 in the alert week (2015-06-08 to 06-14).\",\"sql\":\"SELECT count(*) AS events_items_0_99999_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id < 100000\",\"value\":0},{\"claim\":\"Events for items 0 to 99,999 in the prior week (2015-06-01 to 06-07).\",\"sql\":\"SELECT count(*) AS events_items_0_99999_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id < 100000\",\"value\":30822},{\"claim\":\"Events for items 100,000 and above in the alert week.\",\"sql\":\"SELECT count(*) AS events_other_items_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id >= 100000\",\"value\":95405},{\"claim\":\"Events for items 100,000 and above in the prior week.\",\"sql\":\"SELECT count(*) AS events_other_items_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id >= 100000\",\"value\":115604}]"
+}
+
+MEMO (sent back: The memo was not accepted. evidence must have 2 to 6 items.)
+{
+ "cause": "catalog_outage",
+ "confidence": "high",
+ "summary": "The alert week (2015-06-08 to 06-14) is down 31% in active visitors and about 36% in orders, while the four prior weeks are at a normal level. Items 0 to 99,999 (blocks 0 and 1) have zero events for the whole alert week, against about 31,000 events in the prior week. Block 2 (items 100,000 to 149,999) also fell by about 66%, and the other blocks dropped by about 10 to 15%. Conversion per session and cart rate did not move, so visitors who arrived behaved normally.",
+ "cannot_tell": "The log cannot show why the items stopped appearing (a catalog import failure, delisting or a feed problem). I did not pin down whether block 2 is only partly affected. Traffic source and error logs are not available.",
+ "next_step": "Ask the catalog or merchandising team whether items 0 to 99,999 were removed, failed to sync or lost their product pages in the week of 2015-06-08, and check whether items 100,000 to 149,999 are partly affected.</next_step>\n<parameter name=\"evidence\">[{\"claim\":\"Active visitors in the alert week were 55,590, against a four-week average of 80,688.8 (the 31.1% drop).\",\"sql\":\"SELECT active_visitors FROM weekly_metrics WHERE week = '2015-06-08'\",\"value\":55590},{\"claim\":\"Events for items 0 to 99,999 in the alert week (2015-06-08 to 06-14).\",\"sql\":\"SELECT count(*) AS events_items_0_99999_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id < 100000\",\"value\":0},{\"claim\":\"Events for items 0 to 99,999 in the prior week (2015-06-01 to 06-07).\",\"sql\":\"SELECT count(*) AS events_items_0_99999_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id < 100000\",\"value\":30822},{\"claim\":\"Events for items 100,000 and above in the alert week.\",\"sql\":\"SELECT count(*) AS events_other_items_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id >= 100000\",\"value\":95405},{\"claim\":\"Events for items 100,000 and above in the prior week.\",\"sql\":\"SELECT count(*) AS events_other_items_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id >= 100000\",\"value\":115604}]"
+}
+
+MEMO
+{
+ "cause": "catalog_outage",
+ "confidence": "high",
+ "summary": "The alert week (2015-06-08 to 06-14) is down 31% in active visitors and about 36% in orders, while the four prior weeks are at a normal level. Items 0 to 99,999 have zero events for the whole alert week, against about 31,000 events in the prior week. Conversion per session and cart rate did not move, so visitors who arrived behaved normally.",
+ "cannot_tell": "The log cannot show why the items stopped appearing (a catalog import failure, delisting or a feed problem). Traffic source and error logs are not available. Block 2 (items 100,000 to 149,999) also fell sharply, so the outage may extend beyond the 0 to 99,999 range.",
+ "next_step": "Ask the catalog team whether items 0 to 99,999 were removed or failed to sync in the week of 2015-06-08, and check whether items 100,000 to 149,999 are partly affected.",
+ "evidence": [
+  {
+   "claim": "Active visitors in the alert week were 55,590.",
+   "sql": "SELECT active_visitors FROM weekly_metrics WHERE week = '2015-06-08'",
+   "value": 55590
+  },
+  {
+   "claim": "Events for items 0 to 99,999 in the alert week (2015-06-08 to 06-14).",
+   "sql": "SELECT count(*) AS events_items_0_99999_alert_week FROM events WHERE ts >= '2015-06-08' AND ts < '2015-06-15' AND item_id < 100000",
+   "value": 0
+  },
+  {
+   "claim": "Events for items 0 to 99,999 in the prior week (2015-06-01 to 06-07).",
+   "sql": "SELECT count(*) AS events_items_0_99999_prior_week FROM events WHERE ts >= '2015-06-01' AND ts < '2015-06-08' AND item_id < 100000",
+   "value": 30822
+  }
+ ]
+}
+
+evidence 1: confirmed
+evidence 2: confirmed
+evidence 3: confirmed

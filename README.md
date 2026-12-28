@@ -7,11 +7,12 @@ A second step runs every number again. A person approves the memo before
 anything is sent. A bench of 62 alerts with known causes measures how often the
 agent is right, against a baseline without tools.
 
-**Status, 27 December 2026.** Everything below runs and is tested without a
-model: 54 tests and an offline demo. The model runs on the bench have not been
-made yet, so the Results section is still empty. The task, the cases, the
-measures and the bar the agent has to clear were fixed first, in
-[`docs/brief.md`](docs/brief.md).
+**Result, 28 December 2026.** On 31 held-out alerts the agent with its runbook
+named the right cause every time, with each of two models. Without queries the
+same models were right in 21 and in 25 cases. The alerts are of known kinds, and
+I planted most of them myself. [Results](#results) and [Limits](#limits) say
+more. The task, the cases, the measures and the bar were fixed before the first
+model call, in [`docs/brief.md`](docs/brief.md).
 
 ```mermaid
 flowchart LR
@@ -36,10 +37,10 @@ python -m investigator.app --queue demo_out/queue     # then open http://127.0.0
 pytest
 ```
 
-![The approval page with the memo of the offline demo: the cause, three numbers with their queries, each marked as confirmed by the rerun, and the buttons to approve or reject](docs/approval_page.png)
+![The approval page with a memo from the held-out half: the cause is a catalog outage, with three numbers and their queries, each marked as confirmed by the rerun, and the buttons to approve or reject](docs/approval_page.png)
 
-The picture shows the memo of the offline demo. The data are made up and the
-text comes from a script. It shows what the person on call would see.
+This is what the person on call sees. The memo in the picture is from the
+held-out half (case c036). The small model wrote it for 0.6 cents.
 
 ## Where the idea comes from
 
@@ -59,8 +60,8 @@ A case is one alert with a known cause.
 | Planted | 48 | Eight kinds of data fault or real change, written into the raw log by code: duplicate events, a tracking outage, a missing event type, bot traffic, a surge of new visitors, a catalog outage, a promotion, duplicate orders |
 | Control | 10 | A real alert with no fault in the alert week: an inflated baseline, or a broad rise or fall in traffic |
 
-Half of the cases are for tuning the runbook and the prompts. The other half
-is run once at the end, and only that half is reported.
+Half of the cases are for tuning the runbook and the prompts. The other half was
+run once, at the end. The results below come from that half.
 
 Three systems get the same alert and the same list of causes:
 
@@ -84,14 +85,81 @@ result: I wrote the rules with the fault code in front of me.
 
 ## Results
 
-Not run yet. This section will hold, for each system and model, the right
-causes out of the 31 held-out cases with a 95% interval, the false blame count,
-the share of memos whose numbers were all confirmed, and the cost per
-investigation.
+| System | Model | Right cause | 95% interval | False blame | All numbers confirmed | Queries | Cost per run |
+|---|---|---:|---:|---:|---:|---:|---:|
+| no_tools | haiku | 21 of 31 (68%) | 50% to 81% | 0 of 6 | n/a | 0.0 | $0.0008 |
+| tools | haiku | 24 of 31 (77%) | 60% to 89% | 0 of 6 | 29 of 31 | 6.0 | $0.0028 |
+| tools_runbook | haiku | 31 of 31 (100%) | 89% to 100% | 0 of 6 | 27 of 31 | 7.1 | $0.0034 |
+| no_tools | sonnet | 25 of 31 (81%) | 64% to 91% | 0 of 6 | n/a | 0.0 | $0.0118 |
+| tools | sonnet | 31 of 31 (100%) | 89% to 100% | 0 of 6 | 30 of 31 | 7.5 | $0.0451 |
+| tools_runbook | sonnet | 31 of 31 (100%) | 89% to 100% | 0 of 6 | 29 of 31 | 9.8 | $0.0559 |
 
-One reference is fixed already. A lookup table that maps the alert's metric and
-direction to the most common cause gets 17 of the 31 held-out cases right
-without looking at the warehouse. An agent has to beat that.
+This is the held-out half, run once on 28 December 2026 at commit `8410591`: 31
+cases, three systems, two models (`claude-haiku-5-5` and `claude-sonnet-5-6`),
+186 investigations, 3.71 dollars. A lookup table that maps the alert's metric and
+direction to the most common cause of the tune half gets 17 of the 31 cases.
+
+**The bar is passed, with Sonnet.** With the runbook it names the right cause in
+all 31 cases, against 25 without queries (p = 0.031). It blames a fault in none
+of the six cases that have none. Every number is confirmed in 29 of its 31 memos.
+Haiku with the runbook is also right in all 31 cases, against 21 without queries
+(p = 0.002). It misses the last line of the bar by one memo: every number is
+confirmed in 27, and the bar asks for 28.
+
+**With the runbook the small model names as many causes as the large one.** With queries
+alone Haiku is right in 24 cases. The runbook adds the other seven (p = 0.016),
+and all three catalog outages are among them. Sonnet finds all 31 causes without
+the runbook. An investigation costs 0.3 cents with Haiku and 5.6 cents with
+Sonnet, and takes about 20 seconds with both.
+
+**An example.** In case c036 a part of the catalog is gone for a week. Haiku
+without the runbook looks at days, visitors and single items, sees a drop
+everywhere and says `broad_change`. The runbook tells it to count the blocks of
+item ids in both periods first. It finds ten before and eight now, and names the
+outage ([the investigation, step by step](results/test/c036_tools_runbook_haiku.txt)).
+
+**Six memos have a number that the rerun does not confirm.** Four are from Haiku
+and two from Sonnet, out of 62 memos with the runbook. The cause was right in all
+six. Of the seven numbers in question four are within 4 percent of what the query
+gives, such as 24 for 25. The others are further off, such as 0 for 0.89. The page
+marks such a memo, and nobody can approve it.
+
+All tables are in [results/test/summary.md](results/test/summary.md).
+
+## How the runbook was tuned
+
+Haiku ran with the runbook on the tune half. Every wrong investigation was read
+step by step, the runbook was changed, and Haiku ran again. Each version ran
+twice, which shows how much the answers change by themselves.
+
+| Runbook | Right cause, two runs | Cases that changed between the two runs |
+|---|---:|---:|
+| First version | 28 and 27 of 31 | 5 |
+| Rewritten after reading the wrong runs | 30 and 30 of 31 | 2 |
+| A few more sentences, the version of the held-out run | 29 and 29 of 31 | 2 |
+
+The wrong investigations had these reasons:
+
+- **A group without events has no row.** A day or an item block with no events is
+  missing from the result of a `GROUP BY`. The agent did not see that a weekend
+  was gone, and later that whole item blocks were gone. The runbook now says to
+  count the days and the blocks first.
+- **The window was too short.** The runbook looked for repeated purchases within
+  five seconds. The doubled orders came 5 to 25 seconds after the first.
+- **The baseline was the odd one.** The agent compared the week with the four
+  weeks before it, and those were high. The months before showed the usual level.
+- **"Almost no extra orders" was not clear.** Visitors and orders had both
+  risen, and the agent called a promotion a visitor surge. The runbook now
+  compares the two changes in percent.
+
+The last few sentences did not raise the score, and differences of one or two
+cases are within what two runs of the same runbook show. In both runs of the
+last version Haiku missed the same promotion, because it skipped the query per
+item that the runbook asks for. So 31 of 31 is better than what the small model
+does on average: over all three runs of this version it is right in 89 of 93.
+
+What each run said about every case that was ever wrong is in
+[results/tune/rounds.md](results/tune/rounds.md).
 
 ## Design choices
 
@@ -145,8 +213,10 @@ is done and goes on from there when started again.
 | `investigator/demo.py` | The offline demo |
 | `evals/run_bench.py` | Runs the systems over the cases, with resume and a spending limit |
 | `evals/score.py`, `evals/stats.py` | The result tables, the Wilson interval and the exact McNemar test |
+| `evals/rounds.py` | Puts several runs over the same cases next to each other |
 | `evals/show.py` | Prints saved runs as text, to read what an investigation did |
-| `tests/` | 54 tests. None needs the API or the real data |
+| `results/` | The tables of the held-out half and of the tuning rounds, and one investigation in full |
+| `tests/` | 61 tests. None needs the API or the real data |
 | `docs/handoff.md` | What a team needs to know to run this on its own warehouse |
 
 ## Run it on the real log
@@ -155,8 +225,8 @@ is done and goes on from there when started again.
 # download events.csv from https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset into data/
 read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY     # paste the key; it is not shown and not saved
 
-python -m evals.run_bench --data data/events.csv --out out --phase pilot    # 3 cases, limit $3
-python -m evals.run_bench --data data/events.csv --out out --phase tune     # 31 cases, limit $25
+python -m evals.run_bench --data data/events.csv --out out --phase pilot    # 3 cases, about $0.40
+python -m evals.run_bench --data data/events.csv --out out --phase tune     # 31 cases, about $3.70
 python -m evals.run_bench --data data/events.csv --out out --phase test --final
 
 python -m investigator.replay --data data/events.csv --queue out/queue --from 2015-06-29 --to 2015-08-10
@@ -170,18 +240,19 @@ is meant to raise.
 
 ## Limits
 
-- **31 held-out cases are few.** At 24 right out of 31, the 95% interval runs
-  from 60% to 89%. The test can tell a system that works from one that does
-  not. It cannot rank two good systems.
+- **31 held-out cases are few.** Even with 31 right out of 31 the 95% interval
+  starts at 89%. The test can tell a system that works from one that does not. It
+  cannot rank two good systems.
 - **I made the faults.** 58 of the 62 cases are planted by my own code, and I
-  wrote the runbook too. The bench measures known kinds of fault. It says
-  nothing about a kind nobody thought of.
+  wrote the runbook too. The held-out cases have other weeks, sizes and places
+  in the week, but the same ten causes. The bench measures known kinds of fault.
+  It says nothing about a kind nobody thought of.
 - **The reviewer checks numbers, not reasoning.** It confirms that each number
   is what its query returns. Whether those numbers support the cause is for
   the person who approves.
 - **One cause per case.** Real alerts can have two causes at once.
-- **One run per case.** How much a model's answer varies from run to run is not
-  measured.
+- **One run per held-out case.** On the tune half two runs with the same runbook
+  differ in 2 to 5 of 31 cases.
 - **No time saved is measured.** There is no team here, so only the memo is
   scored.
 - **The page has no login.** It listens on the local machine only. In a company

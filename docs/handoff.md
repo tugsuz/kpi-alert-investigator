@@ -12,6 +12,22 @@ to change, what to watch and what can go wrong.
   to the warehouse server.
 - A person who approves memos.
 
+## What it costs and which model to take
+
+Measured on 28 December 2026 on 31 held-out alerts:
+
+| System | Right cause | Memos with every number confirmed | Cost per investigation | Time |
+|---|---:|---:|---:|---:|
+| Haiku 5.5, queries only | 24 | 29 | 0.3 cents | 17 s |
+| Haiku 5.5 with the runbook | 31 | 27 | 0.3 cents | 18 s |
+| Sonnet 5.6, queries only | 31 | 30 | 4.5 cents | 18 s |
+| Sonnet 5.6 with the runbook | 31 | 29 | 5.6 cents | 21 s |
+
+Start with the small model and a runbook of your own. Use the large model for the
+time in which you have no runbook yet. Plan for some memos that come back: about
+one in ten had a number that the rerun did not confirm, and those cannot be
+approved.
+
 ## 1. Connect your warehouse
 
 `investigator/server.py` serves three tools over MCP: `list_tables`,
@@ -64,6 +80,8 @@ order an analyst would work. When the team meets a new kind of fault:
    `bench/make_cases.py`), and run the tune half again before trusting it.
 
 Do not skip step 3. A runbook change that was not run on the bench is a guess.
+Run each version twice. With the same runbook 2 to 5 of 31 answers changed here.
+`python -m evals.rounds` puts the runs next to each other.
 
 ## 4. Put the approval page behind your login
 
