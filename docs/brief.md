@@ -185,4 +185,6 @@ If it misses a line, the README says which one.
 
 ## Changes after 27 December 2026
 
-None yet.
+- **28 December, after the pilot** (18 runs on three cases of the tune half):
+  `list_tables` names the columns of each table. In the pilot 9 of 91 queries
+  failed because the model had guessed a column name.

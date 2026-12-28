@@ -30,6 +30,7 @@ def test_tools_and_answers(bot_case, tmp_path):
     tables = {t["table"]: t for t in json.loads(text)["tables"]}
     assert not failed and set(tables) == {"alerts", "events", "sessions", "weekly_metrics"}
     assert tables["events"]["rows"] > 100000 and "session" in tables["events"]["note"]
+    assert "started_at" in tables["sessions"]["columns"]
 
     failed, text = call(target, "describe_table", {"table": "alerts"})
     assert not failed and [c["name"] for c in json.loads(text)["columns"]][:3] == ["week", "metric", "value"]

@@ -87,7 +87,10 @@ class Warehouse:
             tables = []
             for name in names:
                 count = self.con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
-                tables.append({"table": name, "rows": count, "note": notes.get(name, "")})
+                columns = [r[0] for r in self.con.execute(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'main' AND table_name = $t ORDER BY ordinal_position", {"t": name}).fetchall()]
+                tables.append({"table": name, "rows": count, "columns": columns, "note": notes.get(name, "")})
             return {"tables": tables}
 
     def describe_table(self, table):
@@ -145,11 +148,12 @@ def make_server(db_path, log_path=None, max_seconds=MAX_SECONDS):
     server = MCPServer(
         "warehouse",
         instructions="Read-only access to one analytics database. Use list_tables first, then describe_table, then run_query.",
+        log_level="WARNING",     # a failed query is an answer for the client, and the log file has it
     )
 
     @server.tool()
     def list_tables() -> dict:
-        """List the tables of the database with their row counts and a note on what each one holds."""
+        """List the tables of the database with their row counts, their columns and a note on what each one holds."""
         return warehouse.list_tables()
 
     @server.tool()
