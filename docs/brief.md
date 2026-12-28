@@ -150,6 +150,9 @@ If it misses a line, the README says which one.
   wrote the runbook. A team's runbook lists the faults the team has met before,
   so this is the normal use of a runbook, but it means the bench measures known
   kinds of fault. It says nothing about a kind nobody thought of.
+- **The reviewer checks numbers, not reasoning.** A memo can have numbers that
+  are all true and still name the wrong cause. Measure 3 says that the numbers
+  can be trusted. Only measure 1 says that the conclusion is right.
 - **One answer per case.** Real alerts can have two causes at once. No case
   here does.
 - **One run per case.** Model answers vary from run to run. That spread is not

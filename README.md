@@ -166,6 +166,9 @@ is meant to raise.
 - **I made the faults.** 58 of the 62 cases are planted by my own code, and I
   wrote the runbook too. The bench measures known kinds of fault. It says
   nothing about a kind nobody thought of.
+- **The reviewer checks numbers, not reasoning.** It confirms that each number
+  is what its query returns. Whether those numbers support the cause is for
+  the person who approves.
 - **One cause per case.** Real alerts can have two causes at once.
 - **One run per case.** How much a model's answer varies from run to run is not
   measured.

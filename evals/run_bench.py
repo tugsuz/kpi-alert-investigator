@@ -127,6 +127,8 @@ def main():
     parser.add_argument("--only", default=None, help="comma separated case ids, for a closer look")
     parser.add_argument("--effort", default="low", choices=["low", "medium", "high"])
     parser.add_argument("--cases", default=os.path.join(ROOT, "bench", "cases.json"))
+    parser.add_argument("--cache", default=os.path.join(ROOT, ".cache"),
+                        help="folder for the parquet copy of the log and the case databases, which are deleted after use")
     args = parser.parse_args()
 
     key = os.environ.get("ANTHROPIC_API_KEY")
@@ -146,7 +148,8 @@ def main():
     budget = args.budget if args.budget is not None else BUDGET[args.phase]
     print(f"{args.phase}: {len(chosen)} cases x {len(systems)} systems x {len(models)} models, spending limit ${budget:.2f}")
     reason = asyncio.run(run(args.data, args.out, args.phase, model.ApiModel(key, effort=args.effort), chosen,
-                             systems, models, budget, parallel=args.parallel, settings={"effort": args.effort}))
+                             systems, models, budget, parallel=args.parallel, cache=args.cache,
+                             settings={"effort": args.effort}))
     records = score.load(os.path.join(args.out, args.phase, "records"))
     if records:
         summary = score.summarise(records, cases)
