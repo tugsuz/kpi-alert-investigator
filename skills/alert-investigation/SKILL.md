@@ -86,14 +86,18 @@ percent against the four weeks before.
 ## 7. Look at the items
 
 - Views per item, against the four weeks before. Several items that had almost
-  no views and now have hundreds each: `promotion`. They can be a small part of
-  all orders. One or two such items turn up in a normal week.
+  no views and now have hundreds each: `promotion`. Count views for this. Even
+  a promoted item can have fewer than ten orders, and all of them together can
+  be a small part of the week's orders. One or two such items turn up in a
+  normal week.
 - Share of the top 20 items in views and in orders, against the weeks before.
   Find the top 20 of each week anew. A few items that take a much larger share,
   with many orders: `promotion`.
 - Events per block of item ids (`item_id // 50000`), against the weeks before.
-  One block near zero while the others are normal: `catalog_outage`. All blocks
-  up or down by about the same share: go to step 8.
+  Count the blocks of both periods first, because a block without events has no
+  row in a `GROUP BY`. Blocks that are missing or near zero while the others are
+  normal: `catalog_outage`. All blocks up or down by about the same share: go to
+  step 8.
 
 ## 8. If nothing stands out
 
@@ -105,8 +109,9 @@ the rates per session all moved together or not at all, the cause is
 
 - Name one cause. Say how sure you are.
 - Give two to five numbers. Each must come from one query that returns a
-  single number, not a date. Run that query exactly as you hand it in and copy
-  its answer. Do not add, divide or round by hand.
+  single number, not a date. To show a gap, count the days or hours without
+  events. Run each query exactly as you hand it in and copy its answer. Do not
+  add, divide or round by hand.
 - Include one number that rules out the nearest other cause.
 - Say what the data cannot tell (the log has no traffic source, no prices and
   no error logs).

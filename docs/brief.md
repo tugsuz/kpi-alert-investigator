@@ -188,3 +188,9 @@ If it misses a line, the README says which one.
 - **28 December, after the pilot** (18 runs on three cases of the tune half):
   `list_tables` names the columns of each table. In the pilot 9 of 91 queries
   failed because the model had guessed a column name.
+- **28 December, tuning.** Three rounds on the tune half with the runbook, all
+  with Haiku, the third also with Sonnet. Rounds one and two had the same
+  runbook. It was rewritten after round two and got a few more sentences after
+  round three. A fourth round with Haiku checks those sentences. The test half
+  follows only if both of its runs name at least 29 of 31 causes and blame a
+  fault on at most one of the six no-fault cases.
