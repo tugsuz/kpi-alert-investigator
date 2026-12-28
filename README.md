@@ -191,6 +191,22 @@ is meant to raise.
   CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). This
   project is non-commercial and reports only aggregate results.
 
+## Similar work
+
+Two public projects do nearly the same task. Both publish how often they are
+right.
+
+- [Why Did It Drop?](https://github.com/AKSHAYKUMARDHAR/Why-Did-It-Drop) plants
+  incidents into copies of real sessions from Google's demo store. It has 70
+  cases and holds back 40 of them.
+- [Metric Investigator](https://github.com/igorazevedo3/metric-investigator)
+  works on made-up shop data, with 25 cases. A person approves its suspicions
+  before it tests them.
+
+In this project the agent writes its own SQL through a server that can only
+read. Every query of the memo is run again before a person sees it. Four of the
+alerts come from a real log, and ten cases have no fault at all.
+
 ## License
 
 Code: MIT, see `LICENSE`. The data keep the licence of their source.
