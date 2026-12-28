@@ -125,7 +125,9 @@ ORDER BY week, metric;
 
 CREATE OR REPLACE TABLE table_notes AS
 SELECT * FROM (VALUES
-    ('events',         'One row per logged event. event is view, addtocart or transaction. ts is UTC. session_no counts a visitor''s sessions (a new session starts after 30 minutes without an event). transaction_id is set on transaction rows; one order can have several rows, one per item.'),
+    ('events',         'One row per logged event. event is view, addtocart or transaction. ts is UTC. session_no counts a visitor''s sessions (a new session starts after 30 minutes without an event). transaction_id is set on transaction rows; one order can have several rows, one per item. The log starts on '
+                       || (SELECT strftime(MIN(ts), '%Y-%m-%d') FROM events)
+                       || '. Nothing is known about visitors before that day, so in the first weeks of the log almost every visitor looks new and the number of returning visitors grows for that reason alone.'),
     ('sessions',       'One row per visitor and session: start and end time, views, carts, orders (distinct transaction ids) and items_bought (transaction rows).'),
     ('weekly_metrics', 'One row per week (Monday start, UTC). A session belongs to the week in which it started. views_per_session = views / sessions. cart_rate = sessions with an add to cart / sessions. session_conversion = sessions with an order / sessions. items_per_order = transaction rows / orders. complete is false for a week that the log does not cover in full.'),
     ('alerts',         'One row per complete week and metric: value, baseline (average of the four complete weeks before), change (value / baseline - 1), threshold, and fired (true when the change is larger than the threshold in either direction).')

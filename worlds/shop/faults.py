@@ -75,43 +75,56 @@ def bot_traffic(con, w0, seed, bots, views_each, step_s):
 
 
 def new_visitor_surge(con, w0, seed, share, week_offset=0):
-    """Many first-time visitors who look at one item and leave, bunched on the weekend and in the morning hours.
+    """Many first-time visitors who look at one item and leave.
 
-    `share` is the number of extra visitors as a share of the week's own visitors.
+    The pattern follows the real visitor peak of July 2015 in this log: more
+    than half of the extra visitors come on the weekend, and the quiet hours
+    of the shop (07:00 to 13:00 UTC) get more of them than usual. `share` is
+    the number of extra visitors as a share of the week's own visitors.
     """
     w = w0 + week_offset * WEEK
     n = int(round(share * visitors_in_week(con, w)))
     con.execute("CREATE OR REPLACE TEMP TABLE item_list AS "
                 "SELECT item_id, ROW_NUMBER() OVER (ORDER BY item_id) - 1 AS rn FROM (SELECT DISTINCT item_id FROM raw)")
+    # The times of day of the week's own events. Most extra visitors take their time of day from here.
+    con.execute(
+        f"CREATE OR REPLACE TEMP TABLE time_list AS "
+        f"SELECT ts_ms % {DAY} AS in_day, ROW_NUMBER() OVER (ORDER BY ts_ms, visitor_id, item_id, event) - 1 AS rn "
+        f"FROM raw WHERE ts_ms >= $a AND ts_ms < $b",
+        {"a": w, "b": w + WEEK},
+    )
     con.execute(
         f"""
         INSERT INTO raw
         WITH top AS (SELECT MAX(visitor_id) AS v FROM raw),
         n_items AS (SELECT COUNT(*) AS n FROM item_list),
+        n_times AS (SELECT COUNT(*) AS n FROM time_list),
         people AS (
             SELECT j,
                    {u("concat('surge-day|', $w, '|', j)")}  AS u_day,
                    {u("concat('surge-hour|', $w, '|', j)")} AS u_hour,
                    {u("concat('surge-min|', $w, '|', j)")}  AS u_min,
+                   {u("concat('surge-time|', $w, '|', j)")} AS u_time,
                    {u("concat('surge-item|', $w, '|', j)")} AS u_item,
                    {u("concat('surge-two|', $w, '|', j)")}  AS u_two
             FROM range($n) t(j)
         ),
         placed AS (
             SELECT j, u_two, u_item,
-                   -- 30 percent Saturday, 30 percent Sunday, 8 percent each weekday
-                   CASE WHEN u_day < 0.30 THEN 5 WHEN u_day < 0.60 THEN 6
-                        ELSE CAST(floor((u_day - 0.60) / 0.08) AS BIGINT) END AS day,
-                   -- 70 percent between 07:00 and 13:00 UTC, the rest at any hour
-                   CASE WHEN u_hour < 0.70 THEN 7 + CAST(floor(u_hour / 0.70 * 6) AS BIGINT)
-                        ELSE CAST(floor((u_hour - 0.70) / 0.30 * 24) AS BIGINT) END AS hour,
-                   CAST(floor(u_min * 3600000) AS BIGINT) AS in_hour
-            FROM people
+                   -- 27.5 percent Saturday, 27.5 percent Sunday, 9 percent each weekday
+                   CASE WHEN u_day < 0.275 THEN 5 WHEN u_day < 0.55 THEN 6
+                        ELSE CAST(floor((u_day - 0.55) / 0.09) AS BIGINT) END AS day,
+                   -- 12 percent between 07:00 and 13:00 UTC, the rest at the time of day of a random event of the week
+                   CASE WHEN u_hour < 0.12
+                        THEN (7 + CAST(floor(u_hour / 0.12 * 6) AS BIGINT)) * {HOUR} + CAST(floor(u_min * {HOUR}) AS BIGINT)
+                        ELSE time_list.in_day END AS in_day
+            FROM people CROSS JOIN n_times
+            JOIN time_list ON time_list.rn = LEAST(CAST(floor(people.u_time * n_times.n) AS BIGINT), n_times.n - 1)
         ),
         views AS (
-            SELECT j, 0 AS k, $w + day * {DAY} + hour * {HOUR} + in_hour AS ts_ms, u_item FROM placed
+            SELECT j, 0 AS k, $w + day * {DAY} + in_day AS ts_ms, u_item FROM placed
             UNION ALL
-            SELECT j, 1 AS k, $w + day * {DAY} + hour * {HOUR} + in_hour + 20000 + CAST(floor(u_item * 180000) AS BIGINT), 1 - u_item
+            SELECT j, 1 AS k, $w + day * {DAY} + in_day + 20000 + CAST(floor(u_item * 180000) AS BIGINT), 1 - u_item
             FROM placed WHERE u_two < 0.12
         )
         SELECT LEAST(views.ts_ms, $w + {WEEK} - 1), top.v + 1 + views.j, 'view', item_list.item_id, NULL
@@ -217,14 +230,15 @@ def broad_drop(con, w0, seed, share):
 def broad_rise(con, w0, seed, share):
     """A share of the week's visitors, picked at random, appears a second time as new people.
 
-    The copies keep what the originals did, moved by up to six hours.
+    The copies keep what the originals did, moved by one to ten minutes, so the
+    mix of days, hours, items and behaviour stays as it was.
     """
     con.execute(
         f"""
         INSERT INTO raw
         WITH top AS (SELECT MAX(visitor_id) AS v, COALESCE(MAX(transaction_id), 0) AS t FROM raw)
         SELECT GREATEST($a, LEAST($b - 1,
-                   ts_ms + CAST(floor(({u("concat('shift|', visitor_id)")} - 0.5) * 12 * {HOUR}) AS BIGINT))),
+                   ts_ms + 60000 + CAST(floor({u("concat('shift|', visitor_id)")} * 540000) AS BIGINT))),
                visitor_id + top.v + 1, event, item_id, transaction_id + top.t + 1
         FROM raw CROSS JOIN top
         WHERE ts_ms >= $a AND ts_ms < $b AND {u('visitor_id')} < $share

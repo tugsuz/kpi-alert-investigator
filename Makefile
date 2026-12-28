@@ -1,4 +1,4 @@
-.PHONY: test demo page cases pilot tune final score
+.PHONY: test demo page cases check pilot tune final score
 
 DATA ?= data/events.csv
 OUT ?= out
@@ -14,6 +14,9 @@ page:
 
 cases:
 	python -m bench.make_cases --data $(DATA)
+
+check:
+	python -m bench.check_cases --data $(DATA)
 
 pilot:
 	python -m evals.run_bench --data $(DATA) --out $(OUT) --phase pilot

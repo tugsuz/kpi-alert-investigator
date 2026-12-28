@@ -69,7 +69,7 @@ in `investigator/memo.py` and go into every prompt.
 | tracking_outage | All events of 42 to 66 hours in a row are removed |
 | missing_event_type | All add to carts, or all purchases, of three to five days are removed |
 | bot_traffic | 1 to 40 new visitors request 1,200 to 45,000 item pages each, one every few seconds |
-| new_visitor_surge | 20% to 35% extra first-time visitors with one or two views and no orders, mostly on the weekend and between 07:00 and 13:00 UTC |
+| new_visitor_surge | 20% to 35% extra first-time visitors with one or two views and no orders. As in the real July peak, more than half of them come on the weekend, and the shop's quiet hours (07:00 to 13:00 UTC) get more of them than usual |
 | catalog_outage | All events on one block of item ids are removed for the week |
 | promotion | 8% to 30% extra visitors who come for 5 to 40 items and buy them more often than usual |
 | duplicate_orders | Every purchase of three to five days is written a second time under a new order number, 5 to 25 seconds later |
@@ -86,7 +86,7 @@ alert week. Naming a fault on such a case is counted as false blame.
 | Kind | Cases | Where the answer comes from |
 |---|---:|---|
 | Real | 4 | The log raises four visitor alerts on its own. Two are the July peak, which the earlier project traced to new one-visit visitors (new_visitor_surge). Two are August weeks that are normal weeks measured against a baseline that still holds the peak (baseline_artifact). I fixed these answers in that project, before this one existed |
-| Planted | 48 | Eight faults, six cases each, with different weeks, sizes and positions inside the week |
+| Planted | 48 | Eight causes, six cases each, with different weeks, sizes and positions inside the week. Six are data faults. Two, the visitor surge and the promotion, are real changes in the shop |
 | Control | 10 | Four with an inflated baseline, three with a broad drop, three with a broad rise |
 
 Every case must raise the alert it is meant to raise, or the build stops.
@@ -98,6 +98,28 @@ turn. Each half has 2 real, 24 planted and 5 control cases.
   prompts as often as I like.
 - **Test half.** Run once, at the end, at a fixed commit. The results in the
   README come from this half only.
+
+## Checks on the cases before the first model call
+
+`bench/check_cases.py` checks that every case can be decided from the data. It
+runs nine queries per case and applies fixed rules in the order of the runbook.
+The rules name the cause in 62 of 62 cases. They are no rival to the
+investigator: I wrote them with the fault code in front of me and set their
+thresholds on these same cases, so their score is a ceiling for known faults.
+
+The check changed two faults before any model had seen them.
+
+- The broad rise first moved its copied visitors by up to six hours. That
+  pushed traffic into the shop's quiet hours, which is also a trace of the
+  real July peak, so a control looked like a surge. The copies now move by one
+  to ten minutes.
+- The planted surge first put 70% of its visitors into the shop's six quiet
+  hours. The real peak is milder: roughly 55% of its extra visitors came on
+  the weekend and roughly 15% in those hours. The planted surge now follows
+  the real one.
+
+For this check I looked at summary signals of all 62 cases, the test half
+included. No change to the runbook or the prompts came from it.
 
 ## Systems
 

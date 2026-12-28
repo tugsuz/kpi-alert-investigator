@@ -8,7 +8,7 @@ anything is sent. A bench of 62 alerts with known causes measures how often the
 agent is right, against a baseline without tools.
 
 **Status, 27 December 2026.** Everything below runs and is tested without a
-model: 52 tests and an offline demo. The model runs on the bench have not been
+model: 54 tests and an offline demo. The model runs on the bench have not been
 made yet, so the Results section is still empty. The task, the cases, the
 measures and the bar the agent has to clear were fixed first, in
 [`docs/brief.md`](docs/brief.md).
@@ -56,7 +56,7 @@ A case is one alert with a known cause.
 | Kind | Cases | Where the answer comes from |
 |---|---:|---|
 | Real | 4 | Alerts that the real log raises on its own. I traced them by hand in the earlier project |
-| Planted | 48 | Eight kinds of fault, written into the raw log by code: duplicate events, a tracking outage, a missing event type, bot traffic, a surge of new visitors, a catalog outage, a promotion, duplicate orders |
+| Planted | 48 | Eight kinds of data fault or real change, written into the raw log by code: duplicate events, a tracking outage, a missing event type, bot traffic, a surge of new visitors, a catalog outage, a promotion, duplicate orders |
 | Control | 10 | A real alert with no fault in the alert week: an inflated baseline, or a broad rise or fall in traffic |
 
 Half of the cases are for tuning the runbook and the prompts. The other half
@@ -73,6 +73,14 @@ Three systems get the same alert and the same list of causes:
 Four things are measured: whether the memo names the right cause, how often a
 fault is blamed when there is none, whether every number in the memo comes out
 the same when its query is run again, and the cost of one investigation.
+
+Before any model call I checked that every case can be decided from the data.
+`bench/check_cases.py` runs nine fixed queries per case and applies fixed
+rules. The check found two faults that left the wrong trace. One of them, a
+control, pushed traffic into the shop's quiet hours and so looked like the real
+July peak. Both were fixed before a model had seen them, and the rules now name
+the cause in 62 of 62 cases. That number is a ceiling for known faults, not a
+result: I wrote the rules with the fault code in front of me.
 
 ## Results
 
@@ -124,6 +132,7 @@ is done and goes on from there when started again.
 | `worlds/shop/world.py` | Builds the database of one case: the log up to the end of one week, with or without a fault |
 | `worlds/shop/synthetic.py` | A made-up log for the tests and the demo |
 | `bench/make_cases.py`, `bench/cases.json` | The 62 cases, their answers and the split |
+| `bench/check_cases.py` | Checks with fixed rules that every case can be decided from the data |
 | `investigator/guard.py` | The rule for SQL that is accepted |
 | `investigator/server.py` | The MCP server: `list_tables`, `describe_table`, `run_query`, with limits on time, rows and size, and a query log |
 | `skills/alert-investigation/SKILL.md` | The team runbook, in Agent Skill format |
@@ -136,7 +145,7 @@ is done and goes on from there when started again.
 | `investigator/demo.py` | The offline demo |
 | `evals/run_bench.py` | Runs the systems over the cases, with resume and a spending limit |
 | `evals/score.py`, `evals/stats.py` | The result tables, the Wilson interval and the exact McNemar test |
-| `tests/` | 52 tests. None needs the API or the real data |
+| `tests/` | 54 tests. None needs the API or the real data |
 | `docs/handoff.md` | What a team needs to know to run this on its own warehouse |
 
 ## Run it on the real log
