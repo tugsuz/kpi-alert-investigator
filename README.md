@@ -145,6 +145,7 @@ is done and goes on from there when started again.
 | `investigator/demo.py` | The offline demo |
 | `evals/run_bench.py` | Runs the systems over the cases, with resume and a spending limit |
 | `evals/score.py`, `evals/stats.py` | The result tables, the Wilson interval and the exact McNemar test |
+| `evals/show.py` | Prints saved runs as text, to read what an investigation did |
 | `tests/` | 54 tests. None needs the API or the real data |
 | `docs/handoff.md` | What a team needs to know to run this on its own warehouse |
 

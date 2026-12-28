@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from evals import run_bench, score
+from evals import run_bench, score, show
 from investigator import model
 from investigator.model import tool_use
 from worlds.shop import world
@@ -88,6 +88,12 @@ def test_run_score_and_resume(base, cases, tmp_path):
 
     record = records[0]
     assert record["truth"] and record["steps"][0]["type"] == "ticket" and "signature" not in json.dumps(record)
+
+    # the same records as text for a person
+    wrong = next(r for r in records if r["system"] == "tools" and r["model_short"] == "haiku" and not r["right"])
+    assert "WRONG" in show.line(wrong) and "is broad_change" in show.line(wrong) and "said tracking_outage" in show.line(wrong)
+    text = show.transcript(wrong)
+    assert "TICKET" in text and "RUN_QUERY: SELECT COUNT(*) FROM events" in text and "MEMO" in text and "evidence 2: confirmed" in text
 
     # a second start finds every record and calls nothing
     before = fake.calls
