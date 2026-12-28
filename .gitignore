@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+demo_out/
+data/*
+!data/README.md
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.sqlite
+.env
+.venv/
+out/
